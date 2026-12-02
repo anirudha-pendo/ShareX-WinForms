@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop.WinForms;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
 using ShareX.ImageEditor.Hosting;
@@ -368,6 +369,7 @@ namespace ShareX
             MainForm = new MainForm();
             DebugHelper.WriteLine("MainForm init finished.");
 
+            PendoWinForms.Initialize("49986e90-031b-4496-bde3-7d80a1dd1a2a", "https://data.pendo-dev.pendo-dev.com");
             Application.Run(MainForm);
 
             CloseSequence();

@@ -23,9 +23,11 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -141,9 +143,12 @@ namespace ShareX
                 txtResult.Text = "";
                 UpdateControls();
 
+                bool ocrCompleted = false;
+
                 try
                 {
                     Result = await OCRHelper.OCR(bmp, Options.Language, Options.ScaleFactor, Options.SingleLine);
+                    ocrCompleted = true;
 
                     if (Options.AutoCopy && !string.IsNullOrEmpty(Result))
                     {
@@ -154,6 +159,20 @@ namespace ShareX
                 {
                     e.ShowError(false);
                 }
+
+                // Track the OCR result in the OCR window
+                string ocrResult = ocrCompleted ? Result : null;
+
+                PendoSdk.Track("ocr_text_extracted", new Dictionary<string, object>
+                {
+                    { "language", Options.Language },
+                    { "scale_factor", Options.ScaleFactor },
+                    { "single_line", Options.SingleLine },
+                    { "silent", false },
+                    { "auto_copy", Options.AutoCopy },
+                    { "result_length", ocrResult?.Length ?? 0 },
+                    { "success", !string.IsNullOrEmpty(ocrResult) }
+                });
 
                 if (!IsDisposed)
                 {

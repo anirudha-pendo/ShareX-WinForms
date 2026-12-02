@@ -38,6 +38,8 @@ namespace ShareX.HistoryLib
 {
     public partial class HistoryForm : Form
     {
+        public static event Action<string, HistoryFilter, int, int> SearchPerformed;
+
         public HistoryManagerSQLite HistoryManager { get; private set; }
         public HistorySettings Settings { get; private set; }
 
@@ -50,6 +52,7 @@ namespace ShareX.HistoryLib
         private ListViewItem[] listViewCache;
         private int listViewCacheStartIndex;
         private bool busy;
+        private int searchPerformedVersion;
 
         public HistoryForm(HistoryManagerSQLite historyManager, HistorySettings settings, Action<string> uploadFile = null,
             Action<string> editImage = null, Action<string> pinToScreen = null, Action<string> analyzeImage = null)
@@ -221,12 +224,17 @@ namespace ShareX.HistoryLib
             }
         }
 
-        private void ApplyFilter(HistoryFilter filter)
+        private void ApplyFilter(HistoryFilter filter, string searchType = null)
         {
             if (allHistoryItems != null && allHistoryItems.Count > 0)
             {
                 IEnumerable<HistoryItem> historyItems = filter.ApplyFilter(allHistoryItems);
                 filteredHistoryItems = historyItems.ToArray();
+
+                if (searchType != null)
+                {
+                    OnSearchPerformed(searchType, filter, filteredHistoryItems.Length, allHistoryItems.Count);
+                }
 
                 UpdateTitle(filteredHistoryItems);
 
@@ -242,7 +250,20 @@ namespace ShareX.HistoryLib
             }
         }
 
-        private void ApplyFilterSimple()
+        // Search filters run as the visitor types, so wait until the input settles before reporting the search once.
+        private async void OnSearchPerformed(string searchType, HistoryFilter filter, int resultsCount, int totalItems)
+        {
+            int version = ++searchPerformedVersion;
+
+            await Task.Delay(1000);
+
+            if (version == searchPerformedVersion)
+            {
+                SearchPerformed?.Invoke(searchType, filter, resultsCount, totalItems);
+            }
+        }
+
+        private void ApplyFilterSimple(string searchType = null)
         {
             string searchText = tstbSearch.Text;
 
@@ -261,10 +282,10 @@ namespace ShareX.HistoryLib
                 FilterFavorites = Settings.Favorites
             };
 
-            ApplyFilter(filter);
+            ApplyFilter(filter, searchType);
         }
 
-        private void ApplyFilterAdvanced()
+        private void ApplyFilterAdvanced(string searchType = null)
         {
             HistoryFilter filter = new HistoryFilter()
             {
@@ -283,7 +304,7 @@ namespace ShareX.HistoryLib
                 filter.Type = allTypeNames[cbTypeFilterSelection.SelectedIndex];
             }
 
-            ApplyFilter(filter);
+            ApplyFilter(filter, searchType);
         }
 
         private ListViewItem CreateListViewItem(int index)
@@ -445,12 +466,12 @@ namespace ShareX.HistoryLib
 
         private void tstbSearch_TextChanged(object sender, EventArgs e)
         {
-            ApplyFilterSimple();
+            ApplyFilterSimple("simple");
         }
 
         private void tsbSearch_Click(object sender, EventArgs e)
         {
-            ApplyFilterSimple();
+            ApplyFilterSimple("simple");
         }
 
         private void tsbAdvancedSearch_Click(object sender, EventArgs e)
@@ -496,7 +517,7 @@ namespace ShareX.HistoryLib
         {
             if (!busy)
             {
-                ApplyFilterAdvanced();
+                ApplyFilterAdvanced("advanced");
             }
         }
 

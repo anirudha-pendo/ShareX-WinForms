@@ -23,10 +23,12 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.Properties;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -142,13 +144,20 @@ namespace ShareX
             }
         }
 
-        private void ScanImage(Bitmap bmp)
+        private void ScanImage(Bitmap bmp, string scanSource)
         {
             if (bmp != null)
             {
                 string output = "";
 
                 string[] results = TaskHelpers.BarcodeScan(bmp);
+
+                // Track the scan source and how many codes were decoded
+                PendoSdk.Track("qr_code_scanned", new Dictionary<string, object>
+                {
+                    { "scan_source", scanSource },
+                    { "results_count", results?.Length ?? 0 }
+                });
 
                 if (results != null)
                 {
@@ -171,7 +180,7 @@ namespace ShareX
 
                 using (Bitmap bmp = new Screenshot().CaptureFullscreen())
                 {
-                    ScanImage(bmp);
+                    ScanImage(bmp, "screen");
                 }
             }
             finally
@@ -196,7 +205,7 @@ namespace ShareX
 
                 using (Bitmap bmp = RegionCaptureTasks.GetRegionImage(taskSettings.CaptureSettings.SurfaceOptions))
                 {
-                    ScanImage(bmp);
+                    ScanImage(bmp, "region");
                 }
             }
             finally
@@ -215,7 +224,7 @@ namespace ShareX
                 {
                     if (bmp != null)
                     {
-                        ScanImage(bmp);
+                        ScanImage(bmp, "file");
                     }
                 }
             }

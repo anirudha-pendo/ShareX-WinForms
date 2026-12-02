@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using System;
 using System.Collections.Generic;
@@ -96,6 +97,8 @@ namespace ShareX
                     }
 
                     UploadManager.UploadFile(destPath, taskSettingsCopy);
+
+                    PendoSdk.Track("watch_folder_file_processed", new Dictionary<string, object> { { "file_extension", FileHelpers.GetFileNameExtension(destPath) }, { "move_files_to_screenshots_folder", watchFolderSetting.MoveFilesToScreenshotsFolder }, { "include_subdirectories", watchFolderSetting.IncludeSubdirectories } });
                 };
 
                 WatchFolders.Add(watchFolder);

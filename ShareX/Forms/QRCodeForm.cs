@@ -23,10 +23,12 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.Properties;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -154,6 +156,8 @@ namespace ShareX
                 {
                     output = string.Join(Environment.NewLine + Environment.NewLine, results);
                 }
+
+                PendoSdk.Track("qr_code_scanned", new Dictionary<string, object> { { "results_count", results?.Length ?? 0 }, { "success", results != null && results.Length > 0 } });
 
                 txtText.Text = output;
             }

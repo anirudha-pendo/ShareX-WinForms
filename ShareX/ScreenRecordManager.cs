@@ -23,11 +23,13 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.MediaLib;
 using ShareX.Properties;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Threading.Tasks;
@@ -340,6 +342,8 @@ namespace ShareX
                 FileHelpers.DeleteFile(tempPath);
             }).ContinueInCurrentContext(() =>
             {
+                PendoSdk.Track("screen_recording_completed", new Dictionary<string, object> { { "output_type", outputType.ToString() }, { "video_codec", taskSettings.CaptureSettings.FFmpegOptions.VideoCodec.ToString() }, { "audio_codec", taskSettings.CaptureSettings.FFmpegOptions.AudioCodec.ToString() }, { "fps", fps }, { "start_method", startMethod.ToString() }, { "two_pass_encoding", taskSettings.CaptureSettings.ScreenRecordTwoPassEncoding }, { "fixed_duration", taskSettings.CaptureSettings.ScreenRecordFixedDuration }, { "outcome", abortRequested ? "Aborted" : (File.Exists(path) ? "Completed" : "Failed") } });
+
                 if (!abortRequested && !string.IsNullOrEmpty(path) && File.Exists(path) && TaskHelpers.ShowAfterCaptureForm(taskSettings, out string customFileName, null, path))
                 {
                     if (!string.IsNullOrEmpty(customFileName))

@@ -23,8 +23,10 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Threading;
 using System.Threading.Tasks;
@@ -135,6 +137,8 @@ namespace ShareX
                 {
                     taskSettings.AfterCaptureJob = taskSettings.AfterCaptureJob.Remove(AfterCaptureTasks.AddImageEffects);
                 }
+
+                PendoSdk.Track("screenshot_captured", new Dictionary<string, object> { { "capture_type", GetType().Name }, { "image_width", metadata.Image.Width }, { "image_height", metadata.Image.Height }, { "screenshot_delay", taskSettings.CaptureSettings.ScreenshotDelay }, { "process_name", metadata.ProcessName }, { "annotation_enabled", taskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.AnnotateImage) } });
 
                 UploadManager.RunImageTask(metadata, taskSettings);
             }

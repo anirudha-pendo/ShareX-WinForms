@@ -20,5 +20,6 @@
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.1" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="SkiaSharp" Version="3.119.4-preview.1.1" />
+    <PackageVersion Include="Pendo.Desktop.WinForms" Version="0.1.0-preview.1" />
   </ItemGroup>
 </Project>

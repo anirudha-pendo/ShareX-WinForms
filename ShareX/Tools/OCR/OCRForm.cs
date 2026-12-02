@@ -23,9 +23,11 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -149,6 +151,8 @@ namespace ShareX
                     {
                         ClipboardHelpers.CopyText(Result);
                     }
+
+                    PendoSdk.Track("ocr_completed", new Dictionary<string, object> { { "language", Options.Language }, { "scale_factor", Options.ScaleFactor }, { "single_line", Options.SingleLine }, { "silent_mode", Options.Silent }, { "auto_copy", Options.AutoCopy }, { "success", !string.IsNullOrEmpty(Result) }, { "result_length", Result?.Length ?? 0 } });
                 }
                 catch (Exception e)
                 {

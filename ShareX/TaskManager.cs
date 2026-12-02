@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
 using ShareX.Properties;
@@ -241,6 +242,8 @@ namespace ShareX
                     }
 
                     DebugHelper.WriteLine(text);
+
+                    PendoSdk.Track("upload_completed", new Dictionary<string, object> { { "job", info.Job.ToString() }, { "data_type", info.DataType.ToString() }, { "upload_destination", info.UploadDestination.ToString() }, { "uploader_host", info.UploaderHost }, { "file_extension", FileHelpers.GetFileNameExtension(info.FileName) }, { "upload_duration_ms", info.UploadDuration?.ElapsedMilliseconds }, { "url_shortened", !string.IsNullOrEmpty(info.Result.ShortenedURL) } });
                 }
             }
 
@@ -310,6 +313,8 @@ namespace ShareX
 
                             DebugHelper.WriteLine($"Task failed. File name: {info.FileName}, Errors:\r\n{errors}");
 
+                            PendoSdk.Track("task_failed", new Dictionary<string, object> { { "job", info.Job.ToString() }, { "data_type", info.DataType.ToString() }, { "upload_destination", info.UploadDestination.ToString() }, { "uploader_host", info.UploaderHost }, { "error_count", info.Result.Errors.Count }, { "task_duration_ms", (long)info.TaskDuration.TotalMilliseconds }, { "max_upload_fail_retry", Program.Settings.MaxUploadFailRetry } });
+
                             if (lvi != null)
                             {
                                 lvi.SubItems[1].Text = info.Status;
@@ -340,6 +345,8 @@ namespace ShareX
                         else
                         {
                             DebugHelper.WriteLine($"Task completed. File name: {info.FileName}, Duration: {(long)info.TaskDuration.TotalMilliseconds} ms");
+
+                            PendoSdk.Track("task_completed", new Dictionary<string, object> { { "job", info.Job.ToString() }, { "data_type", info.DataType.ToString() }, { "status", task.Status.ToString() }, { "task_duration_ms", (long)info.TaskDuration.TotalMilliseconds }, { "after_capture_tasks", info.TaskSettings.AfterCaptureJob.ToString() }, { "after_upload_tasks", info.TaskSettings.AfterUploadJob.ToString() }, { "is_upload_job", info.IsUploadJob } });
 
                             if (lvi != null)
                             {

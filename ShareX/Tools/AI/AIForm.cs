@@ -23,9 +23,11 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -131,11 +133,14 @@ namespace ShareX
                         }
                         TaskHelpers.PlayNotificationSoundAsync(NotificationSound.ActionCompleted);
                     }
+
+                    PendoSdk.Track("ai_image_analysis_completed", new Dictionary<string, object> { { "provider", Options.Provider.ToString() }, { "duration_ms", timer.ElapsedMilliseconds }, { "success", !string.IsNullOrEmpty(result) }, { "auto_start", Options.AutoStartAnalyze }, { "auto_copy_result", Options.AutoCopyResult }, { "image_source", !string.IsNullOrEmpty(imagePath) ? "File" : "Image" }, { "result_length", result?.Length ?? 0 } });
                 }
                 catch (Exception ex)
                 {
                     txtResult.Clear();
                     DebugHelper.WriteException(ex);
+                    PendoSdk.Track("ai_image_analysis_completed", new Dictionary<string, object> { { "provider", Options.Provider.ToString() }, { "duration_ms", timer.ElapsedMilliseconds }, { "success", false }, { "auto_start", Options.AutoStartAnalyze }, { "auto_copy_result", Options.AutoCopyResult } });
                     ex.ShowError();
                 }
                 finally

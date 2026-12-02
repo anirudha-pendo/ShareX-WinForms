@@ -23,10 +23,12 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.Properties;
 using ShareX.UploadersLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -780,6 +782,8 @@ namespace ShareX
                         }
 
                         DebugHelper.WriteLine($"Export completed: {exportPath}");
+
+                        PendoSdk.Track("settings_backup_exported", new Dictionary<string, object> { { "include_settings", exportSettings }, { "include_history", exportHistory } });
                     }
                 }
             }
@@ -822,6 +826,8 @@ namespace ShareX
                     await Program.MainForm.UpdateControls();
 
                     DebugHelper.WriteLine($"Import completed: {importPath}");
+
+                    PendoSdk.Track("settings_backup_imported");
                 }
             }
         }

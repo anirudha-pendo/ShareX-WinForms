@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
 using ShareX.ImageEditor.Hosting;
@@ -1293,6 +1294,8 @@ namespace ShareX
                         form.PrintImageRequested += MainFormPrintImage;
                         form.ShowDialog();
 
+                        PendoSdk.Track("image_annotation_completed", new Dictionary<string, object> { { "editor_type", "Legacy" }, { "task_mode", taskMode }, { "region_result", form.Result.ToString() } });
+
                         switch (form.Result)
                         {
                             case RegionResult.Close: // Esc
@@ -1324,6 +1327,7 @@ namespace ShareX
                     {
                         using Bitmap img = skBitmap.ToBitmap();
                         MainFormCopyImage(img);
+                        PendoSdk.Track("edited_image_output", new Dictionary<string, object> { { "output_action", "Copy" }, { "editor_type", "Modern" }, { "task_mode", taskMode } });
                     },
                     SaveImageRequested = (skBitmap, newFilePath) =>
                     {
@@ -1337,6 +1341,7 @@ namespace ShareX
                         }
 
                         ImageHelpers.SaveImage(img, newFilePath);
+                        PendoSdk.Track("edited_image_output", new Dictionary<string, object> { { "output_action", "Save" }, { "editor_type", "Modern" }, { "image_format", taskSettings.ImageSettings.ImageFormat.ToString() }, { "task_mode", taskMode } });
                         return newFilePath;
                     },
                     SaveImageAsRequested = (skBitmap, newFilePath) =>
@@ -1357,16 +1362,19 @@ namespace ShareX
                     {
                         Bitmap bmp = skBitmap.ToBitmap();
                         MainFormPrintImage(bmp);
+                        PendoSdk.Track("edited_image_output", new Dictionary<string, object> { { "output_action", "Print" }, { "editor_type", "Modern" }, { "task_mode", taskMode } });
                     },
                     PinImageRequested = (skBitmap) =>
                     {
                         Bitmap bmp = skBitmap.ToBitmap();
                         PinToScreen(bmp, taskSettings);
+                        PendoSdk.Track("edited_image_output", new Dictionary<string, object> { { "output_action", "Pin" }, { "editor_type", "Modern" }, { "task_mode", taskMode } });
                     },
                     UploadImageRequested = (skBitmap) =>
                     {
                         Bitmap bmp = skBitmap.ToBitmap();
                         MainFormUploadImage(bmp, taskSettings);
+                        PendoSdk.Track("edited_image_output", new Dictionary<string, object> { { "output_action", "Upload" }, { "editor_type", "Modern" }, { "task_mode", taskMode } });
                     }
                 };
 
@@ -1383,6 +1391,8 @@ namespace ShareX
                     skBitmapResult = AvaloniaIntegration.ShowEditorDialogBitmap(taskSettings.ToolsSettingsReference.ImageEditorOptions,
                         events, taskMode, filePath);
                 }
+
+                PendoSdk.Track("image_annotation_completed", new Dictionary<string, object> { { "editor_type", "Modern" }, { "task_mode", taskMode }, { "outcome", skBitmapResult != null ? "Completed" : "Cancelled" } });
 
                 if (skBitmapResult != null)
                 {
@@ -1718,6 +1728,8 @@ namespace ShareX
                         ClipboardHelpers.Clear();
                     });
                 }
+
+                PendoSdk.Track("ocr_completed", new Dictionary<string, object> { { "language", options.Language }, { "scale_factor", options.ScaleFactor }, { "single_line", options.SingleLine }, { "silent_mode", options.Silent }, { "success", !string.IsNullOrEmpty(result) }, { "result_length", result?.Length ?? 0 } });
 
                 PlayNotificationSoundAsync(NotificationSound.ActionCompleted, taskSettings);
             }
@@ -2193,6 +2205,8 @@ namespace ShareX
 
                         cui.CheckBackwardCompatibility();
                         Program.UploadersConfig.CustomUploadersList.Add(cui);
+
+                        PendoSdk.Track("custom_uploader_imported", new Dictionary<string, object> { { "destination_types", cui.DestinationType.ToString() }, { "activated", activate } });
 
                         if (activate)
                         {

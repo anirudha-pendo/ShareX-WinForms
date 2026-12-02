@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ImageEffectsLib;
 using ShareX.Properties;
@@ -389,6 +390,8 @@ namespace ShareX
         private async void HandleHotkeys(HotkeySettings hotkeySetting)
         {
             DebugHelper.WriteLine("Hotkey triggered. " + hotkeySetting);
+
+            PendoSdk.Track("hotkey_triggered", new Dictionary<string, object> { { "hotkey_job", hotkeySetting.TaskSettings.Job.ToString() }, { "has_custom_task_settings", !hotkeySetting.TaskSettings.IsUsingDefaultSettings } });
 
             await TaskHelpers.ExecuteJob(hotkeySetting.TaskSettings);
         }

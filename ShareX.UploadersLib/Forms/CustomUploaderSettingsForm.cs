@@ -43,6 +43,8 @@ namespace ShareX.UploadersLib
 {
     public partial class CustomUploaderSettingsForm : Form
     {
+        public static event Action<CustomUploaderDestinationType, UploadResult> CustomUploaderTested;
+
         public static bool IsInstanceActive => instance != null && !instance.IsDisposed;
 
         private static CustomUploaderSettingsForm instance;
@@ -673,6 +675,11 @@ namespace ShareX.UploadersLib
                     result.Errors.Add(e.Message);
                 }
             });
+
+            if (result != null)
+            {
+                CustomUploaderTested?.Invoke(type, result);
+            }
 
             if (!IsDisposed)
             {

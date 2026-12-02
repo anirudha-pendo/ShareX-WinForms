@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
 using ShareX.ImageEditor.Hosting;
@@ -1268,6 +1269,8 @@ namespace ShareX
                                 ImageHelpers.SaveImage(output, newFilePath);
                             }
 
+                            TrackAnnotatedImageExported("save", "legacy", taskMode, taskSettings);
+
                             return newFilePath;
                         };
 
@@ -1285,12 +1288,29 @@ namespace ShareX
                                 newFilePath = ImageHelpers.SaveImageFileDialog(output, newFilePath);
                             }
 
+                            if (!string.IsNullOrEmpty(newFilePath))
+                            {
+                                TrackAnnotatedImageExported("save_as", "legacy", taskMode, taskSettings);
+                            }
+
                             return newFilePath;
                         };
 
-                        form.CopyImageRequested += MainFormCopyImage;
-                        form.UploadImageRequested += output => MainFormUploadImage(output, taskSettings);
-                        form.PrintImageRequested += MainFormPrintImage;
+                        form.CopyImageRequested += output =>
+                        {
+                            TrackAnnotatedImageExported("copy", "legacy", taskMode, taskSettings);
+                            MainFormCopyImage(output);
+                        };
+                        form.UploadImageRequested += output =>
+                        {
+                            TrackAnnotatedImageExported("upload", "legacy", taskMode, taskSettings);
+                            MainFormUploadImage(output, taskSettings);
+                        };
+                        form.PrintImageRequested += output =>
+                        {
+                            TrackAnnotatedImageExported("print", "legacy", taskMode, taskSettings);
+                            MainFormPrintImage(output);
+                        };
                         form.ShowDialog();
 
                         switch (form.Result)
@@ -1322,6 +1342,7 @@ namespace ShareX
                 {
                     CopyImageRequested = (skBitmap) =>
                     {
+                        TrackAnnotatedImageExported("copy", "modern", taskMode, taskSettings);
                         using Bitmap img = skBitmap.ToBitmap();
                         MainFormCopyImage(img);
                     },
@@ -1337,6 +1358,7 @@ namespace ShareX
                         }
 
                         ImageHelpers.SaveImage(img, newFilePath);
+                        TrackAnnotatedImageExported("save", "modern", taskMode, taskSettings);
                         return newFilePath;
                     },
                     SaveImageAsRequested = (skBitmap, newFilePath) =>
@@ -1351,20 +1373,29 @@ namespace ShareX
                         }
 
                         newFilePath = ImageHelpers.SaveImageFileDialog(img, newFilePath);
+
+                        if (!string.IsNullOrEmpty(newFilePath))
+                        {
+                            TrackAnnotatedImageExported("save_as", "modern", taskMode, taskSettings);
+                        }
+
                         return newFilePath;
                     },
                     PrintImageRequested = (skBitmap) =>
                     {
+                        TrackAnnotatedImageExported("print", "modern", taskMode, taskSettings);
                         Bitmap bmp = skBitmap.ToBitmap();
                         MainFormPrintImage(bmp);
                     },
                     PinImageRequested = (skBitmap) =>
                     {
+                        TrackAnnotatedImageExported("pin", "modern", taskMode, taskSettings);
                         Bitmap bmp = skBitmap.ToBitmap();
                         PinToScreen(bmp, taskSettings);
                     },
                     UploadImageRequested = (skBitmap) =>
                     {
+                        TrackAnnotatedImageExported("upload", "modern", taskMode, taskSettings);
                         Bitmap bmp = skBitmap.ToBitmap();
                         MainFormUploadImage(bmp, taskSettings);
                     }
@@ -1394,6 +1425,18 @@ namespace ShareX
             });
 
             return bmpResult;
+        }
+
+        // Track an edited image that leaves the image editor through save, copy, upload, print, or pin
+        private static void TrackAnnotatedImageExported(string action, string editorType, bool taskMode, TaskSettings taskSettings)
+        {
+            PendoSdk.Track("annotated_image_exported", new Dictionary<string, object>
+            {
+                { "action", action },
+                { "editor_type", editorType },
+                { "task_mode", taskMode },
+                { "image_format", taskSettings.ImageSettings.ImageFormat.ToString() }
+            });
         }
 
         public static void MainFormCopyImage(Bitmap bmp)
@@ -1697,6 +1740,18 @@ namespace ShareX
                 OCROptions options = taskSettings.CaptureSettingsReference.OCROptions;
 
                 string result = await OCRHelper.OCR(bmp, options.Language, options.ScaleFactor, options.SingleLine);
+
+                // Track the OCR result of the silent after capture OCR job, which always copies the text
+                PendoSdk.Track("ocr_text_extracted", new Dictionary<string, object>
+                {
+                    { "language", options.Language },
+                    { "scale_factor", options.ScaleFactor },
+                    { "single_line", options.SingleLine },
+                    { "silent", true },
+                    { "auto_copy", true },
+                    { "result_length", result?.Length ?? 0 },
+                    { "success", !string.IsNullOrEmpty(result) }
+                });
 
                 if (!string.IsNullOrEmpty(result))
                 {
@@ -2194,6 +2249,13 @@ namespace ShareX
                         cui.CheckBackwardCompatibility();
                         Program.UploadersConfig.CustomUploadersList.Add(cui);
 
+                        // Track a custom uploader added from a .sxcu file and whether it became the active uploader
+                        PendoSdk.Track("custom_uploader_imported", new Dictionary<string, object>
+                        {
+                            { "destination_type", cui.DestinationType.ToString() },
+                            { "activated", activate }
+                        });
+
                         if (activate)
                         {
                             int index = Program.UploadersConfig.CustomUploadersList.Count - 1;
@@ -2276,6 +2338,13 @@ namespace ShareX
                     Program.MainForm.UpdateCheckStates();
                 }
             }
+
+            // Track an image effect package import, usually started by opening a .sxie file
+            PendoSdk.Track("image_effect_imported", new Dictionary<string, object>
+            {
+                { "success", !string.IsNullOrEmpty(configJson) },
+                { "image_effects_enabled", Program.DefaultTaskSettings.AfterCaptureJob.HasFlag(AfterCaptureTasks.AddImageEffects) }
+            });
         }
 
         public static async Task HandleNativeMessagingInput(string filePath, TaskSettings taskSettings = null)

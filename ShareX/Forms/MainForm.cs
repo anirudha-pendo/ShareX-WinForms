@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ImageEffectsLib;
 using ShareX.Properties;
@@ -201,6 +202,7 @@ namespace ShareX
             }
 
             ExportImportControl.UploadRequested += json => UploadManager.UploadText(json);
+            LibraryTrackEvents.Register();
 
             if (SystemOptions.DisableUpload)
             {
@@ -389,6 +391,14 @@ namespace ShareX
         private async void HandleHotkeys(HotkeySettings hotkeySetting)
         {
             DebugHelper.WriteLine("Hotkey triggered. " + hotkeySetting);
+
+            // Track a global hotkey that runs a workflow outside the app window
+            PendoSdk.Track("hotkey_workflow_executed", new Dictionary<string, object>
+            {
+                { "hotkey_type", hotkeySetting.TaskSettings.Job.ToString() },
+                { "has_custom_description", !string.IsNullOrEmpty(hotkeySetting.TaskSettings.Description) },
+                { "use_default_settings", hotkeySetting.TaskSettings.IsUsingDefaultSettings }
+            });
 
             await TaskHelpers.ExecuteJob(hotkeySetting.TaskSettings);
         }

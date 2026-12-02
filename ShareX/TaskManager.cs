@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.HistoryLib;
 using ShareX.Properties;
@@ -242,6 +243,38 @@ namespace ShareX
 
                     DebugHelper.WriteLine(text);
                 }
+
+                // Track a successful upload with the destination it used and how long it took
+                Dictionary<string, object> uploadProperties = new Dictionary<string, object>
+                {
+                    { "job", info.Job.ToString() },
+                    { "data_type", info.DataType.ToString() },
+                    { "upload_destination", info.UploadDestination.ToString() },
+                    { "uploader_host", info.UploaderHost },
+                    { "has_shortened_url", !string.IsNullOrEmpty(info.Result.ShortenedURL) }
+                };
+
+                if (info.UploadDuration != null)
+                {
+                    uploadProperties.Add("upload_duration_ms", info.UploadDuration.ElapsedMilliseconds);
+                }
+
+                if (!string.IsNullOrEmpty(info.FileName))
+                {
+                    uploadProperties.Add("file_extension", FileHelpers.GetFileNameExtension(info.FileName));
+                }
+
+                if (!string.IsNullOrEmpty(info.FilePath))
+                {
+                    long fileSize = FileHelpers.GetFileSize(info.FilePath);
+
+                    if (fileSize >= 0)
+                    {
+                        uploadProperties.Add("file_size", fileSize);
+                    }
+                }
+
+                PendoSdk.Track("upload_completed", uploadProperties);
             }
 
             TaskThumbnailPanel panel = TaskThumbnailView.FindPanel(task);
@@ -270,6 +303,7 @@ namespace ShareX
                     if (info != null && info.Result != null)
                     {
                         string result = info.ToString();
+                        bool historySaved = false;
 
                         if (!string.IsNullOrEmpty(result))
                         {
@@ -278,6 +312,7 @@ namespace ShareX
                             {
                                 HistoryItem historyItem = info.GetHistoryItem();
                                 AppendHistoryItemAsync(historyItem);
+                                historySaved = true;
                             }
 
                             RecentManager.Add(task);
@@ -310,6 +345,20 @@ namespace ShareX
 
                             DebugHelper.WriteLine($"Task failed. File name: {info.FileName}, Errors:\r\n{errors}");
 
+                            // Track a task that failed after all upload retries
+                            string errorTitle = info.Result.Errors.Count > 0 ? info.Result.Errors.Errors[0].Title : null;
+
+                            PendoSdk.Track("task_failed", new Dictionary<string, object>
+                            {
+                                { "job", info.Job.ToString() },
+                                { "data_type", info.DataType.ToString() },
+                                { "uploader_host", info.UploaderHost },
+                                { "error_count", info.Result.Errors.Count },
+                                { "error_title", errorTitle?.Truncate(100) },
+                                { "max_upload_fail_retry", Program.Settings.MaxUploadFailRetry },
+                                { "use_secondary_uploaders", Program.Settings.UseSecondaryUploaders }
+                            });
+
                             if (lvi != null)
                             {
                                 lvi.SubItems[1].Text = info.Status;
@@ -340,6 +389,18 @@ namespace ShareX
                         else
                         {
                             DebugHelper.WriteLine($"Task completed. File name: {info.FileName}, Duration: {(long)info.TaskDuration.TotalMilliseconds} ms");
+
+                            // Track a successful task, including local only jobs that never upload
+                            PendoSdk.Track("task_completed", new Dictionary<string, object>
+                            {
+                                { "job", info.Job.ToString() },
+                                { "data_type", info.DataType.ToString() },
+                                { "is_upload_job", info.IsUploadJob },
+                                { "after_capture_jobs", info.TaskSettings.AfterCaptureJob.ToString().Truncate(150) },
+                                { "after_upload_jobs", info.TaskSettings.AfterUploadJob.ToString().Truncate(150) },
+                                { "task_duration_ms", (long)info.TaskDuration.TotalMilliseconds },
+                                { "history_saved", historySaved }
+                            });
 
                             if (lvi != null)
                             {

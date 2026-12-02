@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using System;
 using System.Collections.Generic;
@@ -234,6 +235,8 @@ namespace ShareX
 
         private async void btnTestConnection_Click(object sender, EventArgs e)
         {
+            bool connectionTestTracked = false;
+
             try
             {
                 btnTestConnection.Enabled = false;
@@ -301,6 +304,16 @@ namespace ShareX
                 using (HttpResponseMessage resp = await client.SendAsync(req))
                 {
                     bool ok = (int)resp.StatusCode >= 200 && (int)resp.StatusCode < 300;
+
+                    // Track the result of the AI provider connection test
+                    PendoSdk.Track("ai_provider_connection_tested", new Dictionary<string, object>
+                    {
+                        { "provider", provider.ToString() },
+                        { "success", ok },
+                        { "status_code", (int)resp.StatusCode }
+                    });
+                    connectionTestTracked = true;
+
                     string text = await resp.Content.ReadAsStringAsync();
 
                     if (ok)
@@ -324,6 +337,16 @@ namespace ShareX
             }
             catch (Exception ex)
             {
+                if (!connectionTestTracked)
+                {
+                    // Track a connection test that ended before the provider returned a response
+                    PendoSdk.Track("ai_provider_connection_tested", new Dictionary<string, object>
+                    {
+                        { "provider", ((AIProvider)cbProvider.SelectedIndex).ToString() },
+                        { "success", false }
+                    });
+                }
+
                 lblTestStatus.ForeColor = Color.IndianRed;
                 lblTestStatus.Text = ex.Message;
             }

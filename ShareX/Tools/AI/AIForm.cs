@@ -23,9 +23,11 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Threading.Tasks;
@@ -104,6 +106,7 @@ namespace ShareX
                 // TODO: Translate
                 txtResult.Text = "Thinking...";
                 Stopwatch timer = Stopwatch.StartNew();
+                string imageSource = !string.IsNullOrEmpty(txtImage.Text) ? "file" : "image";
 
                 try
                 {
@@ -131,9 +134,13 @@ namespace ShareX
                         }
                         TaskHelpers.PlayNotificationSoundAsync(NotificationSound.ActionCompleted);
                     }
+
+                    TrackImageAnalysisCompleted(!string.IsNullOrEmpty(result), timer.ElapsedMilliseconds, imageSource, result?.Length ?? 0);
                 }
                 catch (Exception ex)
                 {
+                    TrackImageAnalysisCompleted(false, timer.ElapsedMilliseconds, imageSource, 0);
+
                     txtResult.Clear();
                     DebugHelper.WriteException(ex);
                     ex.ShowError();
@@ -144,6 +151,39 @@ namespace ShareX
                     Cursor = Cursors.Default;
                     txtResult.Cursor = Cursors.Default;
                 }
+            }
+        }
+
+        // Track the outcome of an AI image analysis request
+        private void TrackImageAnalysisCompleted(bool success, long durationMs, string imageSource, int resultLength)
+        {
+            PendoSdk.Track("ai_image_analysis_completed", new Dictionary<string, object>
+            {
+                { "provider", Options.Provider.ToString() },
+                { "model", GetModelName()?.Truncate(100) },
+                { "reasoning_effort", Options.OpenAIReasoningEffort },
+                { "verbosity", Options.OpenAIVerbosity },
+                { "duration_ms", durationMs },
+                { "image_source", imageSource },
+                { "result_length", resultLength },
+                { "auto_copy_result", Options.AutoCopyResult },
+                { "success", success }
+            });
+        }
+
+        private string GetModelName()
+        {
+            switch (Options.Provider)
+            {
+                case AIProvider.OpenAI:
+                case AIProvider.OpenAILegacy:
+                    return Options.OpenAIModel;
+                case AIProvider.Gemini:
+                    return Options.GeminiModel;
+                case AIProvider.OpenRouter:
+                    return Options.OpenRouterModel;
+                default:
+                    return null;
             }
         }
 

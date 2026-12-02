@@ -23,10 +23,12 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.Properties;
 using ShareX.UploadersLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -766,10 +768,20 @@ namespace ShareX
 
                         DebugHelper.WriteLine($"Export started: {exportPath}");
 
+                        bool exported = false;
+
                         await Task.Run(() =>
                         {
                             SettingManager.SaveAllSettings();
-                            SettingManager.Export(exportPath, exportSettings, exportHistory);
+                            exported = SettingManager.Export(exportPath, exportSettings, exportHistory);
+                        });
+
+                        // Track the settings backup export and what it contains
+                        PendoSdk.Track("settings_backup_exported", new Dictionary<string, object>
+                        {
+                            { "export_settings", exportSettings },
+                            { "export_history", exportHistory },
+                            { "success", exported }
                         });
 
                         if (!IsDisposed)
@@ -802,10 +814,19 @@ namespace ShareX
 
                     DebugHelper.WriteLine($"Import started: {importPath}");
 
+                    bool imported = false;
+
                     await Task.Run(() =>
                     {
-                        SettingManager.Import(importPath);
+                        imported = SettingManager.Import(importPath);
                         SettingManager.LoadAllSettings();
+                    });
+
+                    // Track the settings backup import after the settings reload
+                    PendoSdk.Track("settings_backup_imported", new Dictionary<string, object>
+                    {
+                        { "success", imported },
+                        { "language", Program.Settings.Language.ToString() }
                     });
 
                     if (!IsDisposed)

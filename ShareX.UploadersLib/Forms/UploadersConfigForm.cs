@@ -38,6 +38,8 @@ namespace ShareX.UploadersLib
 {
     public partial class UploadersConfigForm : Form
     {
+        public static event Action<string, bool> OAuth2Completed;
+
         public static bool IsInstanceActive => instance != null && !instance.IsDisposed;
 
         private static UploadersConfigForm instance;

@@ -23,11 +23,13 @@
 
 #endregion License Information (GPL v3)
 
+using Pendo.Desktop;
 using ShareX.HelpersLib;
 using ShareX.MediaLib;
 using ShareX.Properties;
 using ShareX.ScreenCaptureLib;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Threading.Tasks;
@@ -340,6 +342,23 @@ namespace ShareX
                 FileHelpers.DeleteFile(tempPath);
             }).ContinueInCurrentContext(() =>
             {
+                if (!abortRequested && !string.IsNullOrEmpty(path) && File.Exists(path))
+                {
+                    // Track a finished recording whose output file exists, before the file job task starts
+                    PendoSdk.Track("screen_recording_completed", new Dictionary<string, object>
+                    {
+                        { "output_type", outputType.ToString() },
+                        { "video_codec", taskSettings.CaptureSettings.FFmpegOptions.VideoCodec.ToString() },
+                        { "audio_codec", taskSettings.CaptureSettings.FFmpegOptions.AudioCodec.ToString() },
+                        { "fps", fps },
+                        { "start_method", startMethod.ToString() },
+                        { "fixed_duration", taskSettings.CaptureSettings.ScreenRecordFixedDuration },
+                        { "two_pass_encoding", taskSettings.CaptureSettings.ScreenRecordTwoPassEncoding },
+                        { "file_extension", FileHelpers.GetFileNameExtension(path) },
+                        { "file_size", FileHelpers.GetFileSize(path) }
+                    });
+                }
+
                 if (!abortRequested && !string.IsNullOrEmpty(path) && File.Exists(path) && TaskHelpers.ShowAfterCaptureForm(taskSettings, out string customFileName, null, path))
                 {
                     if (!string.IsNullOrEmpty(customFileName))

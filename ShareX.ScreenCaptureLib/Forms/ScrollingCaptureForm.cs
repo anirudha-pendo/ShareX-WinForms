@@ -42,6 +42,8 @@ namespace ShareX.ScreenCaptureLib
         public event Action<Bitmap> UploadRequested;
         public event Action PlayNotificationSound;
 
+        public static event Action<ScrollingCaptureStatus, ScrollingCaptureOptions, Bitmap> CaptureCompleted;
+
         public ScrollingCaptureOptions Options { get; private set; }
 
         private ScrollingCaptureManager manager;
@@ -143,6 +145,8 @@ namespace ShareX.ScreenCaptureLib
                         pbStatus.Image = Resources.control_record_green;
                         break;
                 }
+
+                CaptureCompleted?.Invoke(status, Options, manager.Result);
 
                 OnPlayNotificationSound();
             }

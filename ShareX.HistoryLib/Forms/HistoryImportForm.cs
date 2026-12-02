@@ -34,6 +34,8 @@ namespace ShareX.HistoryLib.Forms
 {
     public partial class HistoryImportForm : Form
     {
+        public static event Action<int, bool, bool> FolderImported;
+
         public HistoryManagerSQLite HistoryManager { get; private set; }
         public List<HistoryItem> HistoryItems { get; private set; }
 
@@ -102,6 +104,8 @@ namespace ShareX.HistoryLib.Forms
             if (historyItems.Count > 0)
             {
                 HistoryManager.AppendHistoryItems(historyItems);
+
+                FolderImported?.Invoke(historyItems.Count, onlyImportImageFiles, skipDuplicateFiles);
 
                 DialogResult = DialogResult.OK;
                 Close();

@@ -856,11 +856,13 @@ namespace ShareX.UploadersLib
                 {
                     bool result = uploader.GetAccessToken(code);
                     ConfigureOAuthStatus(control, result);
+                    OAuth2Completed?.Invoke(uploader.GetType().Name, result);
                     return result;
                 }
             }
             catch (Exception ex)
             {
+                OAuth2Completed?.Invoke(uploader.GetType().Name, false);
                 ex.ShowError();
             }
 

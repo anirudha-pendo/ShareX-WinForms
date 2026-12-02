@@ -34,6 +34,8 @@ namespace ShareX.MediaLib
 {
     public partial class VideoConverterForm : Form
     {
+        public static event Action<VideoConverterOptions, bool, bool> EncodingCompleted;
+
         public string FFmpegFilePath { get; private set; }
         public VideoConverterOptions Options { get; private set; }
 
@@ -321,6 +323,8 @@ namespace ShareX.MediaLib
                 pbProgress.Value = 0;
 
                 bool result = await StartEncodingAsync();
+
+                EncodingCompleted?.Invoke(Options, result, ffmpeg != null && ffmpeg.StopRequested);
 
                 if (!formClosing)
                 {
